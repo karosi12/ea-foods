@@ -1,0 +1,43 @@
+name: rollback
+
+# Manually roll a service back. Leave image-tag empty to go back to the image that ran
+# before the current one, or give the 12-character commit SHA tag of any image in ECR.
+# Production rollbacks wait for the production environment's reviewers, like deploys.
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        type: choice
+        options: [orders-api, notify-svc]
+        required: true
+      environment:
+        type: choice
+        options: [staging, production]
+        required: true
+      image-tag:
+        description: Image tag to deploy (12-char commit SHA). Empty = previous image
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    permissions:
+      contents: read
+      id-token: write
+    uses: karosi12/workflows/.github/workflows/ecs-deploy.yml@main
+    with:
+      environment: ${{ inputs.environment }}
+      aws-region: ${{ vars.AWS_REGION }}
+      role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/ea-foods-gha-deploy-${{ inputs.environment }}
+      cluster: ea-foods-${{ inputs.environment }}
+      service: ${{ inputs.service }}
+      container-name: ${{ inputs.service }}
+      release-parameter-prefix: /ea-foods/${{ inputs.environment }}/${{ inputs.service }}
+      placeholder-image-tag: initial
+      image: >-
+        ${{ inputs.image-tag != '' && format('{0}.dkr.ecr.{1}.amazonaws.com/ea-foods/{2}:{3}',
+        vars.AWS_ACCOUNT_ID, vars.AWS_REGION, inputs.service, inputs.image-tag) || '' }}

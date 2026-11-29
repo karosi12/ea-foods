@@ -1,0 +1,26 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+plan.txt
+crash.log
+# infra/bootstrap keeps its state locally. It only manages the state bucket, which can be
+# re-imported if this file is lost: terraform import aws_s3_bucket.state <bucket name>
+
+# Shared workflows: pushed as their own repo (karosi12/workflows)
+/workflows/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+
+# Local compose overrides
+.env
+todo.md

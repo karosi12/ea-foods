@@ -1,0 +1,85 @@
+name: infra
+
+# Pull request: terraform fmt, validate and plan for staging and production (read-only role;
+# the plans are in each job's summary).
+# Merge to main: apply staging, then apply production once a reviewer approves.
+#
+# infra/bootstrap and infra/global are applied by hand (see infra/README.md).
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - infra/app/**
+      - infra/modules/**
+      - .github/workflows/infra.yml
+  push:
+    branches: [main]
+    paths:
+      - infra/app/**
+      - infra/modules/**
+      - .github/workflows/infra.yml
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [staging, production]
+    permissions:
+      contents: read
+      id-token: write
+    uses: karosi12/workflows/.github/workflows/terraform.yml@main
+    with:
+      command: plan
+      environment: ${{ matrix.environment }}
+      working-directory: infra/app
+      fmt-directory: infra
+      var-file: envs/${{ matrix.environment }}.tfvars
+      backend-config: |
+        envs/${{ matrix.environment }}.backend.hcl
+        bucket=ea-foods-tfstate-${{ vars.AWS_ACCOUNT_ID }}
+      aws-region: ${{ vars.AWS_REGION }}
+      role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/ea-foods-gha-plan
+
+  apply-staging:
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      id-token: write
+    uses: karosi12/workflows/.github/workflows/terraform.yml@main
+    with:
+      command: apply
+      environment: staging
+      working-directory: infra/app
+      var-file: envs/staging.tfvars
+      backend-config: |
+        envs/staging.backend.hcl
+        bucket=ea-foods-tfstate-${{ vars.AWS_ACCOUNT_ID }}
+      aws-region: ${{ vars.AWS_REGION }}
+      role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/ea-foods-gha-terraform-staging
+
+  apply-production:
+    needs: apply-staging
+    permissions:
+      contents: read
+      id-token: write
+    uses: karosi12/workflows/.github/workflows/terraform.yml@main
+    with:
+      command: apply
+      environment: production
+      working-directory: infra/app
+      var-file: envs/production.tfvars
+      backend-config: |
+        envs/production.backend.hcl
+        bucket=ea-foods-tfstate-${{ vars.AWS_ACCOUNT_ID }}
+      aws-region: ${{ vars.AWS_REGION }}
+      role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/ea-foods-gha-terraform-production

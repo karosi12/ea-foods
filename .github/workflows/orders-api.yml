@@ -1,0 +1,81 @@
+name: orders-api
+
+# Pull request: lint, test, build and scan the image.
+# Merge to main: the same, then push the image to ECR, deploy to staging, and deploy to
+# production once a reviewer approves the production environment.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - apps/orders-api/**
+      - .github/workflows/orders-api.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/orders-api/**
+      - .github/workflows/orders-api.yml
+
+concurrency:
+  group: orders-api-${{ github.ref }}
+  # Supersede old PR runs, but never cancel a deploy that is under way.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: karosi12/workflows/.github/workflows/python.yml@main
+    with:
+      working-directory: apps/orders-api
+      image-name: orders-api
+      requirements-file: requirements-dev.txt
+      mysql-database: orders
+
+  push:
+    if: github.event_name == 'push'
+    needs: ci
+    permissions:
+      contents: read
+      id-token: write
+    uses: karosi12/workflows/.github/workflows/ecr-push.yml@main
+    with:
+      working-directory: apps/orders-api
+      ecr-repository: ea-foods/orders-api
+      aws-region: ${{ vars.AWS_REGION }}
+      role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/ea-foods-gha-ecr-push
+
+  deploy-staging:
+    needs: push
+    permissions:
+      contents: read
+      id-token: write
+    uses: karosi12/workflows/.github/workflows/ecs-deploy.yml@main
+    with:
+      environment: staging
+      aws-region: ${{ vars.AWS_REGION }}
+      role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/ea-foods-gha-deploy-staging
+      cluster: ea-foods-staging
+      service: orders-api
+      container-name: orders-api
+      release-parameter-prefix: /ea-foods/staging/orders-api
+      placeholder-image-tag: initial # Terraform's tag for the first task definition
+      image: ${{ needs.push.outputs.image }}
+
+  deploy-production:
+    needs: [push, deploy-staging]
+    permissions:
+      contents: read
+      id-token: write
+    uses: karosi12/workflows/.github/workflows/ecs-deploy.yml@main
+    with:
+      environment: production
+      aws-region: ${{ vars.AWS_REGION }}
+      role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/ea-foods-gha-deploy-production
+      cluster: ea-foods-production
+      service: orders-api
+      container-name: orders-api
+      release-parameter-prefix: /ea-foods/production/orders-api
+      placeholder-image-tag: initial # Terraform's tag for the first task definition
+      image: ${{ needs.push.outputs.image }}
