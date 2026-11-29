@@ -26,6 +26,7 @@ db_multi_az              = false
 # short because staging data can be recreated.
 db_backup_retention_days    = 3
 db_deletion_protection      = false
+db_final_snapshot           = false
 secret_recovery_window_days = 0 # lets staging be destroyed and recreated with the same names
 
 alarm_emails = []

@@ -92,6 +92,45 @@ gh workflow run rollback.yml -f service=orders-api -f environment=production   #
 gh workflow run rollback.yml -f service=orders-api -f environment=production -f image-tag=3f2a9c1b7d4e
 ```
 
+## Destroy an environment
+
+The [`destroy`](.github/workflows/destroy.yml) workflow tears down one environment's
+`infra/app` stack, after approval.
+
+**One-time setup:** in Settings → Environments, create `destroy-staging` and
+`destroy-production`. Give each **required reviewers**, limit deployments to the `main`
+branch, and consider **Prevent self-review** so the person who starts a destroy can't
+approve it too.
+
+**To destroy:** Actions → destroy → Run workflow, from `main`. Pick the environment and
+type its name again in `confirm`.
+
+```bash
+gh workflow run destroy.yml -f environment=staging -f confirm=staging
+```
+
+1. **Destroy plan** runs with the read-only role and lists every resource to be deleted in
+   its job summary.
+2. **Destroy** waits for a reviewer on `destroy-<environment>`. Read the plan first.
+3. Once approved, it turns off ALB and RDS deletion protection, then destroys.
+
+What's kept, and what's left behind:
+
+- **Kept:** ECR repositories and images, CI roles, the state bucket (`infra/global` and
+  `infra/bootstrap`). Production's RDS final snapshot `ea-foods-production-final`, and
+  RDS automated backups until their retention period ends.
+- **Production's Secrets Manager secret** is scheduled for deletion with a 30-day
+  recovery window, so recreating production within 30 days fails on the secret's name.
+  Delete it for good with `aws secretsmanager delete-secret --secret-id <arn>
+  --force-delete-without-recovery`.
+- **Created by CI, not Terraform, so left behind (free):** the SSM release pointers under
+  `/ea-foods/<environment>/` and task definition revisions registered by deploys.
+- **Destroying production again** fails while `ea-foods-production-final` exists. Delete or
+  rename that snapshot first.
+
+To bring an environment back, re-run the `infra` workflow (or apply locally), then deploy
+each service: the new services start on the `initial` placeholder tag until a deploy.
+
 ## Run locally
 
 ```bash

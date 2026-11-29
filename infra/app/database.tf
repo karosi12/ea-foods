@@ -16,6 +16,7 @@ module "rds" {
 
   backup_retention_days = var.db_backup_retention_days
   deletion_protection   = var.db_deletion_protection
+  final_snapshot        = var.db_final_snapshot
 
   password_version            = var.db_password_version
   secret_recovery_window_days = var.secret_recovery_window_days

@@ -1,0 +1,70 @@
+name: destroy
+
+# Manually tear down one environment's app stack (infra/app): VPC, ALB, ECS, RDS, alarms.
+# ECR repositories, CI roles and the state bucket (infra/global, infra/bootstrap) are kept.
+#
+# 1. "Destroy plan" lists everything that will be deleted, in its job summary.
+# 2. "Destroy" waits for a reviewer on the destroy-<environment> GitHub environment.
+#    Read the plan before approving.
+# 3. For production, it first turns off ALB and RDS deletion protection, then destroys.
+#    RDS takes a final snapshot (<name>-final) and keeps its automated backups.
+#
+# Run from main only. Type the environment name in `confirm` to start it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to destroy
+        type: choice
+        options: [staging, production]
+        required: true
+      confirm:
+        description: Type the environment name again to confirm
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check inputs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require main and a matching confirmation
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Run this workflow from main (got $GITHUB_REF)."
+            exit 1
+          fi
+          if [ "$CONFIRM" != "$ENVIRONMENT" ]; then
+            echo "::error::confirm must be exactly '$ENVIRONMENT'."
+            exit 1
+          fi
+
+  destroy:
+    needs: check
+    permissions:
+      contents: read
+      id-token: write
+    uses: karosi12/workflows/.github/workflows/terraform.yml@main
+    with:
+      command: destroy
+      environment: ${{ inputs.environment }}
+      github-environment: destroy-${{ inputs.environment }}
+      working-directory: infra/app
+      var-file: envs/${{ inputs.environment }}.tfvars
+      backend-config: |
+        envs/${{ inputs.environment }}.backend.hcl
+        bucket=ea-foods-tfstate-${{ vars.AWS_ACCOUNT_ID }}
+      # Deletion protection is on in production; turn it off just before destroying.
+      destroy-vars: |
+        alb_deletion_protection=false
+        db_deletion_protection=false
+      aws-region: ${{ vars.AWS_REGION }}
+      plan-role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/ea-foods-gha-plan
+      role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/ea-foods-gha-terraform-${{ inputs.environment }}

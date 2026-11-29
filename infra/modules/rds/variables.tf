@@ -54,7 +54,15 @@ variable "backup_retention_days" {
 }
 
 variable "deletion_protection" {
-  description = "Also controls the final snapshot: protected databases take one on delete"
+  type = bool
+}
+
+variable "final_snapshot" {
+  description = <<-EOT
+    Take a snapshot named <name>-final when the database is deleted. Separate from
+    deletion_protection, which is turned off just before an intentional destroy. Delete or
+    rename an old <name>-final snapshot before destroying again, or the destroy fails.
+  EOT
   type        = bool
 }
 
