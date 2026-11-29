@@ -38,6 +38,7 @@ def list_orders():
     return jsonify(orders=orders, count=len(orders))
 
 
+# Error handlers
 @bp.app_errorhandler(404)
 def not_found(_error):
     return jsonify(error="not found"), 404
