@@ -22,7 +22,7 @@ export function createApp({ logger }) {
     res.json({ status: 'ok' });
   });
 
-  // The ALB sends /notify and /notify/* here.
+  // The ALB sends /notify and /notify/*.
   app.get(['/notify', '/notify/*rest'], (req, res) => {
     logger.info('notification received', { path: req.path });
     res.json({ message: 'notification logged' });
