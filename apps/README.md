@@ -69,8 +69,8 @@ connections must use TLS.
 
 | Locally | In AWS (see [../infra/README.md](../infra/README.md)) |
 | --- | --- |
-| `localhost:8000/orders` | `https://<domain>/orders`, routed by the ALB |
-| `localhost:3000/notify` | `https://<domain>/notify`, routed by the ALB |
+| `localhost:8000/orders` | `<url>/orders`, routed by the ALB (`url` is a Terraform output) |
+| `localhost:3000/notify` | `<url>/notify`, routed by the ALB |
 | `mysql` container | RDS MySQL 8.4 in private subnets, TLS required |
 | Password in the compose file | Secrets Manager, injected by ECS at task start |
 | compose health checks | ALB target group health checks on `/health` |

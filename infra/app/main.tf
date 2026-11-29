@@ -17,7 +17,8 @@ module "alb" {
   name                = local.name
   subnet_ids          = module.network.public_subnet_ids
   security_group_id   = aws_security_group.alb.id
-  certificate_arn     = aws_acm_certificate_validation.this.certificate_arn
+  enable_https        = local.https_enabled
+  certificate_arn     = local.https_enabled ? aws_acm_certificate_validation.this[0].certificate_arn : null
   deletion_protection = var.alb_deletion_protection
 }
 

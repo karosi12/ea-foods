@@ -27,14 +27,25 @@ variable "single_nat_gateway" {
 
 # --- DNS and TLS -----------------------------------------------------------------------
 
-variable "hosted_zone_name" {
-  description = "Existing Route 53 public hosted zone, e.g. eafoods.example.com"
+variable "domain_name" {
+  description = <<-EOT
+    Hostname for this environment's ALB, inside hosted_zone_name. Setting it enables HTTPS:
+    an ACM certificate, a DNS record, and an HTTP-to-HTTPS redirect. Leave null to serve
+    plain HTTP on the ALB's own hostname.
+  EOT
   type        = string
+  default     = null
 }
 
-variable "domain_name" {
-  description = "Hostname for this environment's ALB, inside the hosted zone"
+variable "hosted_zone_name" {
+  description = "Existing Route 53 public hosted zone, e.g. eafoods.example.com. Required with domain_name"
   type        = string
+  default     = null
+
+  validation {
+    condition     = var.domain_name == null || var.hosted_zone_name != null
+    error_message = "hosted_zone_name is required when domain_name is set."
+  }
 }
 
 variable "alb_deletion_protection" {

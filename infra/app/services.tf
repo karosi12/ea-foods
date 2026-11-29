@@ -42,7 +42,7 @@ module "orders_api" {
     DB_PASSWORD = module.rds.password_secret_arn
   }
 
-  listener_arn      = module.alb.https_listener_arn
+  listener_arn      = module.alb.listener_arn
   listener_priority = 100
   path_patterns     = ["/orders", "/orders/*"]
 
@@ -75,7 +75,7 @@ module "notify_svc" {
     NODE_ENV = "production"
   }
 
-  listener_arn      = module.alb.https_listener_arn
+  listener_arn      = module.alb.listener_arn
   listener_priority = 200
   path_patterns     = ["/notify", "/notify/*"]
 

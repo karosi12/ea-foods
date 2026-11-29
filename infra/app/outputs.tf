@@ -1,5 +1,6 @@
 output "url" {
-  value = "https://${var.domain_name}"
+  description = "Base URL of the API: the custom domain over HTTPS if set, else the ALB over HTTP"
+  value       = local.https_enabled ? "https://${var.domain_name}" : "http://${module.alb.dns_name}"
 }
 
 output "alb_dns_name" {

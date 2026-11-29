@@ -33,6 +33,8 @@ resource "aws_security_group" "rds" {
 # --- ALB -------------------------------------------------------------------------------
 
 resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+  count = local.https_enabled ? 1 : 0
+
   security_group_id = aws_security_group.alb.id
   description       = "HTTPS from the internet"
   cidr_ipv4         = "0.0.0.0/0"
@@ -43,7 +45,7 @@ resource "aws_vpc_security_group_ingress_rule" "alb_https" {
 
 resource "aws_vpc_security_group_ingress_rule" "alb_http" {
   security_group_id = aws_security_group.alb.id
-  description       = "HTTP from the internet, redirected to HTTPS"
+  description       = local.https_enabled ? "HTTP from the internet, redirected to HTTPS" : "HTTP from the internet"
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "tcp"
   from_port         = 80
