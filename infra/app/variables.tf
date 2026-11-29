@@ -108,6 +108,11 @@ variable "db_deletion_protection" {
   type = bool
 }
 
+variable "db_final_snapshot" {
+  description = "Snapshot the database when it is destroyed"
+  type        = bool
+}
+
 variable "db_password_version" {
   description = "Increase to rotate the database password"
   type        = number

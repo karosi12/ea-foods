@@ -28,6 +28,7 @@ db_multi_az              = true
 # separate snapshots, not from stretching this window.
 db_backup_retention_days    = 14
 db_deletion_protection      = true
+db_final_snapshot           = true # kept after a destroy; delete it by hand when no longer needed
 secret_recovery_window_days = 30
 
 alarm_emails = [] # TODO: on-call address(es)

@@ -3,10 +3,12 @@
 # `sub` claim:
 #
 #   role                              trusted subject                          used by
-#   ea-foods-gha-plan                 pull_request                             terraform plan on PRs
+#   ea-foods-gha-plan                 pull_request, ref:refs/heads/main        terraform plan on PRs,
+#                                                                              destroy plan for review
 #   ea-foods-gha-ecr-push             ref:refs/heads/main                      push images after merge
 #   ea-foods-gha-deploy-<env>         environment:<env>                        ECS deploy and rollback
-#   ea-foods-gha-terraform-<env>      environment:<env>                        terraform apply
+#   ea-foods-gha-terraform-<env>      environment:<env>,                       terraform apply,
+#                                     environment:destroy-<env>                terraform destroy
 #
 # Jobs that use a GitHub environment get the environment subject, so production roles can
 # only be assumed after the production environment's required reviewers approve.
@@ -48,10 +50,15 @@ data "aws_iam_openid_connect_provider" "github" {
 
 data "aws_iam_policy_document" "trust" {
   for_each = {
-    plan       = ["repo:${local.repo}:pull_request"]
+    # main: the read-only plan shown for review before a destroy is approved.
+    plan       = ["repo:${local.repo}:pull_request", "repo:${local.repo}:ref:refs/heads/main"]
     ecr-push   = ["repo:${local.repo}:ref:refs/heads/main"]
     staging    = ["repo:${local.repo}:environment:staging"]
     production = ["repo:${local.repo}:environment:production"]
+    # Terraform roles also trust destroy-<env>: the destroy workflow's own environment,
+    # with its own required reviewers.
+    terraform-staging    = ["repo:${local.repo}:environment:staging", "repo:${local.repo}:environment:destroy-staging"]
+    terraform-production = ["repo:${local.repo}:environment:production", "repo:${local.repo}:environment:destroy-production"]
   }
 
   statement {
@@ -215,8 +222,8 @@ resource "aws_iam_role" "terraform" {
   for_each = toset(var.environments)
 
   name               = "ea-foods-gha-terraform-${each.value}"
-  description        = "terraform apply for ${each.value}"
-  assume_role_policy = data.aws_iam_policy_document.trust[each.value].json
+  description        = "terraform apply and destroy for ${each.value}"
+  assume_role_policy = data.aws_iam_policy_document.trust["terraform-${each.value}"].json
 }
 
 # Terraform creates most AWS resource types, so this role gets PowerUserAccess (everything
