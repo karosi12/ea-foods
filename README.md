@@ -1,4 +1,4 @@
-# EA Foods
+## EA Foods
 
 Two small services on AWS:
 
