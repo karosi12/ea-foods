@@ -6,8 +6,10 @@ region      = "us-east-2"
 vpc_cidr           = "10.20.0.0/16"
 single_nat_gateway = false
 
-hosted_zone_name        = "eafoods.example.com" # TODO: your Route 53 zone
-domain_name             = "api.eafoods.example.com"
+# HTTPS is off until a Route 53 zone exists. To enable it, uncomment both lines:
+# hosted_zone_name = "eafoods.example.com"
+# domain_name      = "api.eafoods.example.com"
+
 alb_deletion_protection = true
 
 service_min_count  = 2

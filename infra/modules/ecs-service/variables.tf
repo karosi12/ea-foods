@@ -82,7 +82,7 @@ variable "secrets" {
 }
 
 variable "listener_arn" {
-  description = "ALB HTTPS listener to attach the routing rule to"
+  description = "ALB listener to attach the routing rule to"
   type        = string
 }
 

@@ -15,8 +15,13 @@ data "aws_caller_identity" "current" {}
 
 locals {
   account_id = data.aws_caller_identity.current.account_id
-  repo       = var.github_repository
-  state_arn  = "arn:aws:s3:::ea-foods-tfstate-${local.account_id}"
+  # How the repo appears in the token's sub claim: owner@id/name@id, or owner/name.
+  repo = var.github_repository_ids == null ? var.github_repository : format(
+    "%s@%d/%s@%d",
+    split("/", var.github_repository)[0], var.github_repository_ids.owner,
+    split("/", var.github_repository)[1], var.github_repository_ids.repo,
+  )
+  state_arn = "arn:aws:s3:::ea-foods-tfstate-${local.account_id}"
 
   github_oidc_provider_arn = one(concat(
     aws_iam_openid_connect_provider.github[*].arn,

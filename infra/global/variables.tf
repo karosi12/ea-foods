@@ -9,6 +9,24 @@ variable "github_repository" {
   default     = "karosi12/ea-foods"
 }
 
+variable "github_repository_ids" {
+  description = <<-EOT
+    Numeric IDs of the repo's owner and the repo. GitHub puts them in the OIDC token's sub
+    claim (repo:owner@<owner>/name@<repo>:...), so a deleted and re-created repo with the
+    same name can't assume the roles. Look them up with:
+      curl -s https://api.github.com/repos/<owner>/<name> | jq '{owner: .owner.id, repo: .id}'
+    Set to null for the older name-only claim format.
+  EOT
+  type = object({
+    owner = number
+    repo  = number
+  })
+  default = {
+    owner = 16787421
+    repo  = 1476708599
+  }
+}
+
 variable "environments" {
   type    = list(string)
   default = ["staging", "production"]

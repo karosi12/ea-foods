@@ -1,4 +1,4 @@
-# EA Foods
+## EA Foods
 
 Two small services on AWS:
 
@@ -55,8 +55,11 @@ when `infra/app/` or `infra/modules/` changes.
 2. **Environments** (Settings → Environments): create `staging` and `production`, both
    limited to the `main` branch. Give `production` **required reviewers**; that is the
    manual approval before production deploys, infra applies and rollbacks.
-3. If this repo is renamed or forked, update `github_repository` in
-   `infra/global/variables.tf` (currently `karosi12/ea-foods`). The CI roles only trust that repo.
+3. If this repo is renamed, re-created or forked, update `github_repository` and
+   `github_repository_ids` in `infra/global/variables.tf` (currently `karosi12/ea-foods`,
+   owner ID 16787421, repo ID 1476708599), then re-apply `infra/global`. GitHub's OIDC
+   tokens identify the repo by name *and* numeric ID
+   (`repo:karosi12@16787421/ea-foods@1476708599:...`), and the CI roles trust only that.
 
 ## Deploy
 
