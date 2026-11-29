@@ -1,4 +1,4 @@
-# Infrastructure
+## Infrastructure
 
 Terraform for EA Foods on AWS. Staging and production are built from the same code in
 [`app/`](app/); only the values in [`app/envs/`](app/envs/) differ.
